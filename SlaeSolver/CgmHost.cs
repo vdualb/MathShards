@@ -68,31 +68,29 @@ public class CgmHost : ISlaeSolver
         var _b = b;
 
         var r = this.r.AsSpan();
-        var di_inv = this.di_inv.AsSpan();
+        var m = matrix.GetDiPreconditioner();
         var mr = this.mr.AsSpan();
         var z = this.z.AsSpan();
         var az = this.az.AsSpan();
-
-        // precond
-        matrix.Di.CopyTo(di_inv);
-        Rsqrt(di_inv);
+#if DEBUG
+        var reporter = new Reporter();
+#endif
+        
         // 1.
         matrix.Mul(x, z);
         _b.CopyTo(r);
         Axpy(-1, z, r);
         // 2.
-        r.CopyTo(z);
-        Vmul(z, di_inv);
+        m.Mul(r, z);
 
-        r.CopyTo(mr);
-        Vmul(mr, di_inv);
+        m.Mul(r, mr);
         var mrr0 = Dot(mr, r);
+        var bb = Dot(b, b);
         
         int iter = 0;
         for (; iter < _maxIter; iter++)
         {
-            // 3.    
-            z.CopyTo(az);
+            // 3.
             matrix.Mul(z, az);
 
             var azz = Dot(az, z);
@@ -102,8 +100,7 @@ public class CgmHost : ISlaeSolver
             // 5.
             Axpy(-alpha, az, r);
             // 6.
-            r.CopyTo(mr);
-            Vmul(mr, di_inv);
+            m.Mul(r, mr);
             var mrr1 = Dot(mr, r);
             var beta = mrr1/mrr0;
             // 7.
@@ -113,11 +110,22 @@ public class CgmHost : ISlaeSolver
             mrr0 = mrr1;
 
             var rr = Dot(r, r);
-            var bb = Dot(b, b);
             if (rr / bb < _eps)
             {
                 break;
             }
+#if DEBUG
+            if (Real.IsNaN(rr)) throw new Exception("rr is NaN");
+            if (reporter.ShallReport()) {
+                matrix.Mul(x, az);
+                _b.CopyTo(r);
+                Axpy(-1, az, r);
+                // BLAS.axpy(_x.Length, -1, t, r);
+                Real trr = Dot(r, r);
+                
+                Console.WriteLine($"iter = {iter}, iter_rr = {rr/bb}, true_rr = {trr/bb}");
+            }
+#endif
         }
 
         matrix.Mul(x, z);

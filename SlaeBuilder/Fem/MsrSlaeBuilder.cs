@@ -22,7 +22,6 @@ using System.Diagnostics;
 using SparkCompute;
 using SparkCL;
 
-
 namespace MathShards.SlaeBuilder.Fem;
 using MathShards.TelmaCore;
 using MathShards.Mesh.RectMesh;
@@ -31,7 +30,7 @@ using MathShards.Matrices;
 using MathShards.Fem.Common;
 using static Shared;
 
-using Basis = FiniteElements.Rectangle.Lagrange.BiLinear;
+using Dim2 = FiniteElements.Rectangle.Lagrange.BiLinear;
 
 public class MsrSlaeBuilder : IFemSlaeBuilder
 {
@@ -484,14 +483,14 @@ public class MsrSlaeBuilder : IFemSlaeBuilder
                     var hx0 = x1 - x0;
                     var hy0 = y1 - y0;
 
-                    matc[mr0 - 1] += l_avg / 6 * (hy0 / hx0 * Basis.LocalG1[3, 0] + hx0 / hy0 * Basis.LocalG2[3, 0])
-                        + g_avg / 36 * hx0 * hy0 * Basis.LocalM[3, 0];
-                    matc[mr0] += l_avg / 6 * (hy0 / hx0 * Basis.LocalG1[3, 1] + hx0 / hy0 * Basis.LocalG2[3, 1])
-                        + g_avg / 36 * hx0 * hy0 * Basis.LocalM[3, 1];
-                    matc[mr1] += l_avg / 6 * (hy0 / hx0 * Basis.LocalG1[3, 2] + hx0 / hy0 * Basis.LocalG2[3, 2])
-                        + g_avg / 36 * hx0 * hy0 * Basis.LocalM[3, 2];
-                    dic += l_avg / 6 * (hy0 / hx0 * Basis.LocalG1[3, 3] + hx0 / hy0 * Basis.LocalG2[3, 3])
-                        + g_avg / 36 * hx0 * hy0 * Basis.LocalM[3, 3];
+                    matc[mr0 - 1] += l_avg / 6 * (hy0 / hx0 * Dim2.LocalG1[3, 0] + hx0 / hy0 * Dim2.LocalG2[3, 0])
+                        + g_avg / 36 * hx0 * hy0 * Dim2.LocalM[3, 0];
+                    matc[mr0] += l_avg / 6 * (hy0 / hx0 * Dim2.LocalG1[3, 1] + hx0 / hy0 * Dim2.LocalG2[3, 1])
+                        + g_avg / 36 * hx0 * hy0 * Dim2.LocalM[3, 1];
+                    matc[mr1] += l_avg / 6 * (hy0 / hx0 * Dim2.LocalG1[3, 2] + hx0 / hy0 * Dim2.LocalG2[3, 2])
+                        + g_avg / 36 * hx0 * hy0 * Dim2.LocalM[3, 2];
+                    dic += l_avg / 6 * (hy0 / hx0 * Dim2.LocalG1[3, 3] + hx0 / hy0 * Dim2.LocalG2[3, 3])
+                        + g_avg / 36 * hx0 * hy0 * Dim2.LocalM[3, 3];
 
                     Real f1 = _funcs.F(dom1.Value, x0, y0);
                     Real f2 = _funcs.F(dom1.Value, x1, y0);
@@ -512,14 +511,14 @@ public class MsrSlaeBuilder : IFemSlaeBuilder
                     var hx1 = x2 - x1;
                     var hy0 = y1 - y0;
 
-                    matc[mr0] += l_avg / 6 * (hy0 / hx1 * Basis.LocalG1[2, 0] + hx1 / hy0 * Basis.LocalG2[2, 0])
-                        + g_avg / 36 * hx1 * hy0 * Basis.LocalM[2, 0];
-                    matc[mr0 + 1] += l_avg / 6 * (hy0 / hx1 * Basis.LocalG1[2, 1] + hx1 / hy0 * Basis.LocalG2[2, 1])
-                        + g_avg / 36 * hx1 * hy0 * Basis.LocalM[2, 1];
-                    dic += l_avg / 6 * (hy0 / hx1 * Basis.LocalG1[2, 2] + hx1 / hy0 * Basis.LocalG2[2, 2])
-                        + g_avg / 36 * hx1 * hy0 * Basis.LocalM[2, 2];
-                    matc[mr1 + 1] += l_avg / 6 * (hy0 / hx1 * Basis.LocalG1[2, 3] + hx1 / hy0 * Basis.LocalG2[2, 3])
-                        + g_avg / 36 * hx1 * hy0 * Basis.LocalM[2, 3];
+                    matc[mr0] += l_avg / 6 * (hy0 / hx1 * Dim2.LocalG1[2, 0] + hx1 / hy0 * Dim2.LocalG2[2, 0])
+                        + g_avg / 36 * hx1 * hy0 * Dim2.LocalM[2, 0];
+                    matc[mr0 + 1] += l_avg / 6 * (hy0 / hx1 * Dim2.LocalG1[2, 1] + hx1 / hy0 * Dim2.LocalG2[2, 1])
+                        + g_avg / 36 * hx1 * hy0 * Dim2.LocalM[2, 1];
+                    dic += l_avg / 6 * (hy0 / hx1 * Dim2.LocalG1[2, 2] + hx1 / hy0 * Dim2.LocalG2[2, 2])
+                        + g_avg / 36 * hx1 * hy0 * Dim2.LocalM[2, 2];
+                    matc[mr1 + 1] += l_avg / 6 * (hy0 / hx1 * Dim2.LocalG1[2, 3] + hx1 / hy0 * Dim2.LocalG2[2, 3])
+                        + g_avg / 36 * hx1 * hy0 * Dim2.LocalM[2, 3];
 
                     Real f1 = _funcs.F(dom2.Value, x1, y0);
                     Real f2 = _funcs.F(dom2.Value, x2, y0);
@@ -538,14 +537,14 @@ public class MsrSlaeBuilder : IFemSlaeBuilder
                     var hx0 = x1 - x0;
                     var hy1 = y2 - y1;
 
-                    matc[mr1] += l_avg / 6 * (hy1 / hx0 * Basis.LocalG1[1, 0] + hx0 / hy1 * Basis.LocalG2[1, 0])
-                        + g_avg / 36 * hx0 * hy1 * Basis.LocalM[1, 0];
-                    dic += l_avg / 6 * (hy1 / hx0 * Basis.LocalG1[1, 1] + hx0 / hy1 * Basis.LocalG2[1, 1])
-                        + g_avg / 36 * hx0 * hy1 * Basis.LocalM[1, 1];
-                    matc[mr2 - 1] += l_avg / 6 * (hy1 / hx0 * Basis.LocalG1[1, 2] + hx0 / hy1 * Basis.LocalG2[1, 2])
-                        + g_avg / 36 * hx0 * hy1 * Basis.LocalM[1, 2];
-                    matc[mr2] += l_avg / 6 * (hy1 / hx0 * Basis.LocalG1[1, 3] + hx0 / hy1 * Basis.LocalG2[1, 3])
-                        + g_avg / 36 * hx0 * hy1 * Basis.LocalM[1, 3];
+                    matc[mr1] += l_avg / 6 * (hy1 / hx0 * Dim2.LocalG1[1, 0] + hx0 / hy1 * Dim2.LocalG2[1, 0])
+                        + g_avg / 36 * hx0 * hy1 * Dim2.LocalM[1, 0];
+                    dic += l_avg / 6 * (hy1 / hx0 * Dim2.LocalG1[1, 1] + hx0 / hy1 * Dim2.LocalG2[1, 1])
+                        + g_avg / 36 * hx0 * hy1 * Dim2.LocalM[1, 1];
+                    matc[mr2 - 1] += l_avg / 6 * (hy1 / hx0 * Dim2.LocalG1[1, 2] + hx0 / hy1 * Dim2.LocalG2[1, 2])
+                        + g_avg / 36 * hx0 * hy1 * Dim2.LocalM[1, 2];
+                    matc[mr2] += l_avg / 6 * (hy1 / hx0 * Dim2.LocalG1[1, 3] + hx0 / hy1 * Dim2.LocalG2[1, 3])
+                        + g_avg / 36 * hx0 * hy1 * Dim2.LocalM[1, 3];
 
                     Real f1 = _funcs.F(dom3.Value, x0, y1);
                     Real f2 = _funcs.F(dom3.Value, x1, y1);
@@ -564,14 +563,14 @@ public class MsrSlaeBuilder : IFemSlaeBuilder
                     var hx1 = x2 - x1;
                     var hy1 = y2 - y1;
 
-                    dic += l_avg / 6 * (hy1 / hx1 * Basis.LocalG1[0, 0] + hx1 / hy1 * Basis.LocalG2[0, 0])
-                        + g_avg / 36 * hx1 * hy1 * Basis.LocalM[0, 0];
-                    matc[mr1 + 1] += l_avg / 6 * (hy1 / hx1 * Basis.LocalG1[0, 1] + hx1 / hy1 * Basis.LocalG2[0, 1])
-                        + g_avg / 36 * hx1 * hy1 * Basis.LocalM[0, 1];
-                    matc[mr2] += l_avg / 6 * (hy1 / hx1 * Basis.LocalG1[0, 2] + hx1 / hy1 * Basis.LocalG2[0, 2])
-                        + g_avg / 36 * hx1 * hy1 * Basis.LocalM[0, 2];
-                    matc[mr2 + 1] += l_avg / 6 * (hy1 / hx1 * Basis.LocalG1[0, 3] + hx1 / hy1 * Basis.LocalG2[0, 3])
-                        + g_avg / 36 * hx1 * hy1 * Basis.LocalM[0, 3];
+                    dic += l_avg / 6 * (hy1 / hx1 * Dim2.LocalG1[0, 0] + hx1 / hy1 * Dim2.LocalG2[0, 0])
+                        + g_avg / 36 * hx1 * hy1 * Dim2.LocalM[0, 0];
+                    matc[mr1 + 1] += l_avg / 6 * (hy1 / hx1 * Dim2.LocalG1[0, 1] + hx1 / hy1 * Dim2.LocalG2[0, 1])
+                        + g_avg / 36 * hx1 * hy1 * Dim2.LocalM[0, 1];
+                    matc[mr2] += l_avg / 6 * (hy1 / hx1 * Dim2.LocalG1[0, 2] + hx1 / hy1 * Dim2.LocalG2[0, 2])
+                        + g_avg / 36 * hx1 * hy1 * Dim2.LocalM[0, 2];
+                    matc[mr2 + 1] += l_avg / 6 * (hy1 / hx1 * Dim2.LocalG1[0, 3] + hx1 / hy1 * Dim2.LocalG2[0, 3])
+                        + g_avg / 36 * hx1 * hy1 * Dim2.LocalM[0, 3];
 
                     Real f1 = _funcs.F(dom4.Value, x1, y1);
                     Real f2 = _funcs.F(dom4.Value, x2, y1);
@@ -635,7 +634,7 @@ public class MsrSlaeBuilder : IFemSlaeBuilder
                 PairReal p0 = new(_mesh.X[xi],     _mesh.Y[yi]);
                 PairReal p1 = new(_mesh.X[xi + 1], _mesh.Y[yi + 1]);
 
-                localM = Basis.ComputeLocalTempl(_funcs, p0, p1, subDom.Value);
+                localM = Dim2.ComputeLocalTempl(_funcs, p0, p1, subDom.Value);
 
                 m[0] = yi * _mesh.X.Length + xi;
                 m[1] = m[0] + 1;
@@ -681,7 +680,7 @@ public class MsrSlaeBuilder : IFemSlaeBuilder
                 _matrix.Di[m[3]] += localM[3, 3];
 
 
-                localB = Basis.ComputeLocalBTempl(_funcs, p0, p1, subDom.Value);
+                localB = Dim2.ComputeLocalBTempl(_funcs, p0, p1, subDom.Value);
 
                 for (int i = 0; i < 4; i++)
                 {
@@ -768,8 +767,8 @@ public class MsrSlaeBuilder : IFemSlaeBuilder
                         нужно добавить элементы локальных матриц */
                     for (int i = 0; i < 4; i++)
                     {
-                        var v2 = l_avg / 6 * (hy / hx * Basis.LocalG1[i, i] + hx / hy * Basis.LocalG2[i, i])
-                            + g_avg / 36 * hx * hy * Basis.LocalM[i, i];
+                        var v2 = l_avg / 6 * (hy / hx * Dim2.LocalG1[i, i] + hx / hy * Dim2.LocalG2[i, i])
+                            + g_avg / 36 * hx * hy * Dim2.LocalM[i, i];
                         Add(ref _matrix.Di[m[i]], v2);
                         // Slae.Di[m[i]] += v2;
 
@@ -800,8 +799,8 @@ public class MsrSlaeBuilder : IFemSlaeBuilder
                                 throw new Exception("Quick search failed");
                             }
 
-                            v2 = l_avg / 6 * (hy / hx * Basis.LocalG1[i, j] + hx / hy * Basis.LocalG2[i, j])
-                                + g_avg / 36 * hx * hy * Basis.LocalM[i, j];
+                            v2 = l_avg / 6 * (hy / hx * Dim2.LocalG1[i, j] + hx / hy * Dim2.LocalG2[i, j])
+                                + g_avg / 36 * hx * hy * Dim2.LocalM[i, j];
                             Add(ref _matrix.Elems[beg], v2);
                             // Slae.Mat[beg] += v2;
                             beg++;

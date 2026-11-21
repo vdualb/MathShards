@@ -103,6 +103,7 @@ public class CgmEisenstatHost : ISlaeSolver
 
         // precompute rr0
         var rr0 = Dot(r_hat, r_stroke);
+        var bb = Dot(b, b);
         
         int iter = 0;
         for (; iter < _maxIter; iter++)
@@ -147,7 +148,6 @@ public class CgmEisenstatHost : ISlaeSolver
             rr0 = rr1;
 
             var rr = Dot(r_hat, r_hat);
-            var bb = Dot(b, b);
             if (rr / bb < _eps)
             {
                 break;

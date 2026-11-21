@@ -20,13 +20,14 @@ using System.Diagnostics;
 
 namespace MathShards.SlaeBuilder.Fem;
 
-using Dim2 = FiniteElements.Rectangle.Lagrange.BiLinear;
-using Dim1 = FiniteElements.Line.Lagrange.Linear;
 using MathShards.TelmaCore;
 using MathShards.Mesh.RectMesh;
 using MathShards.Matrices.Types;
 using MathShards.Matrices;
 using MathShards.Fem.Common;
+
+using Dim2 = FiniteElements.Rectangle.Lagrange.BiLinear;
+using Dim1 = FiniteElements.Line.Lagrange.Linear;
 
 using static MathShards.Quadrature.Gauss;
 

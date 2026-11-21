@@ -31,8 +31,10 @@ public class MsrMatrix : IHalves
     public int[] Ja = [];
 
     public int Size => Di.Length;
-    Span<Real> IMatrix.Di => Di;
+    ReadOnlySpan<Real> IHalves.Di => Di;
 
+    public ILinearOperator GetDiPreconditioner() => throw new NotImplementedException();
+    
     public SparkAlgos.Types.IMatrix GetComputeMatrix()
     {
         return new SparkAlgos.Matrices.MsrMatrix(new()

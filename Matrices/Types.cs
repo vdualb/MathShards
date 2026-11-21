@@ -18,15 +18,16 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace MathShards.Matrices.Types;
 
-public interface IMatrix
+public interface ILinearOperator {
+    void Mul(ReadOnlySpan<Real> vec, Span<Real> res);
+}
+
+public interface IMatrix : ILinearOperator
 {
     int Size { get; }
-    // TODO: нужно для предобуславливания.
-    // Надо придумать что-то более разумное
-    Span<Real> Di { get; }
+    ILinearOperator GetDiPreconditioner();
 
     SparkAlgos.Types.IMatrix GetComputeMatrix();
-    void Mul(ReadOnlySpan<Real> vec, Span<Real> res);
     // не нулевый, потому что так проще
     IEnumerable<Real> FlatNonZero();
 }
@@ -34,6 +35,8 @@ public interface IMatrix
 // действия с верхним и нижним треугольниками
 public interface IHalves : IMatrix
 {
+    ReadOnlySpan<Real> Di { get; }
+    
     /// нижний треугольник на вектор
     void LMul(ReadOnlySpan<Real> vec, Span<Real> res);
     /// верхний треугольник на вектор

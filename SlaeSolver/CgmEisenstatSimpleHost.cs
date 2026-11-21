@@ -111,6 +111,7 @@ public class CgmEisenstatSimpleHost : ISlaeSolver
         
         // precompute rr0
         var rr0 = Dot(r_hat, r_stroke);
+        var bb = Dot(b, b);
         
         int iter = 0;
         for (; iter < _maxIter; iter++)
@@ -149,7 +150,6 @@ public class CgmEisenstatSimpleHost : ISlaeSolver
             // matrix.LMul(r_hat, di_inv);
             // matrix.LMul(r_hat, di_inv);
             var rr = Dot(r_hat, r_hat);
-            var bb = Dot(b, b);
             if (rr / bb < _eps)
             {
                 break;

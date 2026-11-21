@@ -17,6 +17,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
 namespace MathShards.SlaeSolver;
+
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using static MathShards.SlaeSolver.Shared;
 
 // в какой-то момент этот класс превратился в BiCGStabMkl
@@ -38,6 +41,11 @@ public class BicgStabHost : ISlaeSolver
     Real[] h = [];
     Real[] s = [];
     Real[] t = [];
+    Real[] xs = [];
+    Real[] os = [];
+
+    // Optional iteration log: iteration, raw relative residual, smoothed relative residual.
+    public string? IterLogPath = null;
 
     public BicgStabHost(int maxIter, Real eps)
     {
@@ -63,6 +71,8 @@ public class BicgStabHost : ISlaeSolver
             h = new Real[_n];
             s = new Real[_n];
             t = new Real[_n];
+            xs = new Real[_n];
+            os = new Real[_n];
             di_inv = new Real[_n];
             y = new Real[_n];
             z = new Real[_n];
@@ -85,16 +95,18 @@ public class BicgStabHost : ISlaeSolver
         var h = this.h.AsSpan();
         var s = this.s.AsSpan();
         var t = this.t.AsSpan();
-        var di_inv = this.di_inv.AsSpan();
+        var m = matrix.GetDiPreconditioner();
         var y = this.y.AsSpan();
         var z = this.z.AsSpan();
         var ks = this.ks.AsSpan();
         var kt = this.kt.AsSpan();
-
-
-        // precond
-        matrix.Di.CopyTo(di_inv);
-        Rsqrt(di_inv);
+        var xs = this.xs.AsSpan();
+        var os = this.os.AsSpan();
+        using var log = IterLogPath == null ? null : new StreamWriter(IterLogPath);
+        log?.WriteLine("# iter rr rr_smooth");
+#if true
+        var reporter = new Reporter();
+#endif
         // 1.
         matrix.Mul(x, t);
         _b.CopyTo(r);
@@ -103,17 +115,19 @@ public class BicgStabHost : ISlaeSolver
         r.CopyTo(r_hat);
         // 3.
         Real pp = Dot(r, r); // r_hat * r
+        Real bb = Dot(b, b);
+        x.CopyTo(xs);
+        r.CopyTo(os);
+        Real rr = Dot(r, r);
+        log?.WriteLine($"0 {Math.Sqrt(rr / bb):E8} {Math.Sqrt(rr / bb):E8}");
         // 4.
         r.CopyTo(p);
 
         int iter = 0;
-        Real rr;
         for (; iter < _maxIter; iter++)
         {
             // 1.
-            p.CopyTo(y);
-            Vmul(y, di_inv);
-            Vmul(y, di_inv);
+            m.Mul(p, y);
 
             // 2.
             matrix.Mul(y, nu);
@@ -133,30 +147,28 @@ public class BicgStabHost : ISlaeSolver
             // BLAS.axpy(_n, -alpha, nu, s);
 
             // 6.
+            /// сглаживание невязки?
+
+            ///
             Real ss = Dot(s, s);
-            if (ss < _eps)
+            if (Math.Sqrt(ss / bb) < _eps)
             {
                 h.CopyTo(x);
-                // _x.Dispose();
-                // _x = h;
+                UpdateSmoothed(h, s, xs, os, ss);
+                log?.WriteLine($"{iter} {Math.Sqrt(ss / bb):E8} {Math.Sqrt(Dot(os, os) / bb):E8}");
+                iter++;
                 break;
             }
 
             // 7.
-            s.CopyTo(ks);
-            Vmul(ks, di_inv);
-            ks.CopyTo(z);
-            Vmul(z, di_inv);
+            m.Mul(s, z);
 
             // 8.
             matrix.Mul(z, t);
 
             // 9.
-            t.CopyTo(kt);
-            Vmul(kt, di_inv);
-
-            Real ts = Dot(ks, kt);
-            Real tt = Dot(kt, kt);
+            Real ts = Dot(s, t);
+            Real tt = Dot(t, t);
             Real w = ts / tt;
 
             // 10.
@@ -171,10 +183,20 @@ public class BicgStabHost : ISlaeSolver
 
             // 12.
             rr = Dot(r, r);
-            if (rr < _eps)
+            UpdateSmoothed(x, r, xs, os, rr);
+            log?.WriteLine($"{iter} {Math.Sqrt(rr / bb):E8} {Math.Sqrt(Dot(os, os) / bb):E8}");
+            if (Math.Sqrt(rr / bb) < _eps)
             {
+                iter++;
                 break;
             }
+
+#if true
+            if (Real.IsNaN(rr)) throw new Exception("rr is NaN");
+            if (reporter.ShallReport()) {
+                Console.WriteLine($"iter = {iter}, iter_rr = {rr}");
+            }
+#endif
 
             // 13-14
             Real pp1 = Dot(r, r_hat);
@@ -191,12 +213,33 @@ public class BicgStabHost : ISlaeSolver
             pp = pp1;
         }
 
+        // xs.CopyTo(x);
         matrix.Mul(x, t);
         _b.CopyTo(r);
         Axpy(-1, t, r);
-        // BLAS.axpy(_x.Length, -1, t, r);
         rr = Dot(r, r);
+        Real discrep = Math.Sqrt(rr / bb);
+        Console.WriteLine($"Final relative residual: {discrep}, iterations: {iter}");
 
-        return (rr, iter);
+        return (discrep, iter);
+    }
+
+    static void UpdateSmoothed(ReadOnlySpan<Real> x, ReadOnlySpan<Real> r,
+        Span<Real> xs, Span<Real> os, Real rr)
+    {
+        Real o2 = Dot(os, os);
+        Real eta = 0;
+        if (rr < o2)
+        {
+            Real orr = Dot(os, r);
+            Real den = o2 - 2 * orr + rr;
+            if (den > 0) eta = Math.Min(1, (o2 - orr) / den);
+        }
+
+        for (int i = 0; i < x.Length; i++)
+        {
+            xs[i] += eta * (x[i] - xs[i]);
+            os[i] += eta * (r[i] - os[i]);
+        }
     }
 }

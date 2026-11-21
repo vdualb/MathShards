@@ -44,8 +44,10 @@ public class Diag9Matrix : IHalves
     public int Gap = 1;
     
     public int Size => Di.Length;
-    Span<Real> IMatrix.Di => Di;
+    ReadOnlySpan<Real> IHalves.Di => Di;
 
+    public ILinearOperator GetDiPreconditioner() => throw new NotImplementedException();
+    
     public SparkAlgos.Types.IMatrix GetComputeMatrix()
     {
         return new SparkAlgos.Matrices.DiagMatrix(new(){

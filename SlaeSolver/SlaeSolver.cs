@@ -20,10 +20,37 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #define USE_BLAS
 
 using System.Collections.Concurrent;
-
+using System.Diagnostics;
+using System.Numerics;
+using System.Runtime.CompilerServices;
 using Quasar.Native;
 
 namespace MathShards.SlaeSolver;
+
+class Reporter {
+    Stopwatch runtime;
+    Stopwatch last_report;
+
+    public Reporter() {
+        runtime = Stopwatch.StartNew();
+        last_report = Stopwatch.StartNew();
+    }
+    
+    public bool ShallReport(
+        [CallerLineNumber] int lineNumber = 0,
+        [CallerFilePath] string caller = ""
+    ) {
+        if (runtime.Elapsed > TimeSpan.FromSeconds(10)
+            && last_report.Elapsed > TimeSpan.FromSeconds(5)
+        )
+        {
+            Console.WriteLine($"In {caller}:{lineNumber}:");
+            last_report.Restart();
+            return true;
+        }
+        return false;
+    }
+}
 
 public interface ISlaeSolver
 {
@@ -72,7 +99,7 @@ static class Shared
     {
 #if HOST_PARALLEL
         var partitioner = Partitioner.Create(0, y.Length);
-        fixed(Real* _p_y = y)
+        fixed (Real* _p_y = y)
         {
             var p_y = _p_y;
             Parallel.ForEach(partitioner, (range, state) =>
@@ -91,7 +118,41 @@ static class Shared
         }
 #endif
     }
-    
+
+    public static unsafe void ComplexRsqrt(Span<Real> y)
+    {
+        if (y.Length % 2 != 0) throw new ArgumentException("Length % 2 != 0");
+
+#if false //USE_BLAS
+        BLAS.invsqrt()
+#elif HOST_PARALLEL
+        var partitioner = Partitioner.Create(0, y.Length/2);
+        fixed (Real* _p_y = y)
+        {
+            var p_y = _p_y;
+            Parallel.ForEach(partitioner, (range, state) =>
+            {
+                for (int i = range.Item1; i < range.Item2; i++)
+                {
+                    Complex c = new(p_y[2*i], p_y[2*i+1]);
+                    Complex rsqrt = 1 / Complex.Sqrt(c);
+                    p_y[2*i]   = (Real)(1 / rsqrt.Real);
+                    p_y[2*i+1] = (Real)(1 / rsqrt.Imaginary);
+                }
+            });
+
+        }
+#else
+        for (int i = 0; i < y.Length / 2; i++)
+        {
+            Complex c = new(y[2*i], y[2*i+1]);
+            Complex rsqrt = 1 / Complex.Sqrt(c);
+            y[2*i]   = (Real)(1 / rsqrt.Real);
+            y[2*i+1] = (Real)(1 / rsqrt.Imaginary);
+        }
+#endif
+    }
+
     // y += alpha*x
     public static void Axpy(Real alpha, ReadOnlySpan<Real> x, Span<Real> y)
     {
@@ -108,6 +169,28 @@ static class Shared
         }
 #endif
     }
+
+    // y += alpha*x
+    unsafe public static void ComplexAxpy(Complex alpha, ReadOnlySpan<Real> x, Span<Real> y)
+    {
+        if (x.Length != y.Length)
+        {
+            throw new ArgumentException("Vectors must have the same length");
+        }
+#if USE_BLAS
+        fixed (Real* p_x = x)
+        fixed (Real* p_y = y)
+        {
+            BLAS.axpy(x.Length/2, alpha, new Span<Complex>(p_x, x.Length/2), new Span<Complex>(p_y, y.Length/2));
+        }
+#else
+        for (int i = 0; i < y.Length; i++)
+        {
+            y[i] += (Real)(alpha * x[i]); asdasd
+        }
+#endif
+    }
+    
     // x·y
     public static Real Dot(ReadOnlySpan<Real> x, ReadOnlySpan<Real> y)
     {
@@ -126,6 +209,30 @@ static class Shared
         return sum;
 #endif
     }
+
+    // x·y
+    unsafe public static Complex ComplexDot(ReadOnlySpan<Real> x, ReadOnlySpan<Real> y)
+    {
+        if (x.Length != y.Length) throw new ArgumentException("Vectors must have the same length");
+        if (x.Length%2 != 0) throw new ArgumentException("Length%2 != 0");
+
+#if USE_BLAS
+        fixed(Real* p_x = x)
+        fixed(Real* p_y = y)
+        {
+            return BLAS.dotu(x.Length/2, new Span<Complex>(p_x, x.Length/2), new Span<Complex>(p_y, y.Length/2));
+        }
+#else
+        Real sum = 0;
+        for (int i = 0; i < y.Length/2; i++)
+        {
+            sum += asdasdasdasd
+            sum += x[i] * y[i];asd
+        }
+        return sum;
+#endif
+    }
+
     // y_i = alpha * y[i]
     public static void Scale(Real alpha, Span<Real> y)
     {
@@ -135,6 +242,21 @@ static class Shared
         for (int i = 0; i < y.Length; i++)
         {
             y[i] *= alpha;
+        }
+#endif
+    }
+
+    // y_i = alpha * y[i]
+    unsafe public static void ComplexScale(Complex alpha, Span<Real> y)
+    {
+#if USE_BLAS
+        fixed(Real* p_y = y) {
+            BLAS.scal(y.Length/2, alpha, new Span<Complex>(p_y, y.Length/2));
+        }
+#else
+        for (int i = 0; i < y.Length; i++)
+        {
+            y[i] *= alpha;asd
         }
 #endif
     }
