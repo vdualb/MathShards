@@ -22,8 +22,6 @@ using TelmaCore;
 
 public static class Gauss
 {
-    readonly static Quadrature<PairReal> _cache = Get2DOrder5();
-    
     /// p0 - нижний левый угол прямоугольной области
     /// p1 - верхний правый угол
     /// func - на промежутке [-1:1]
@@ -31,7 +29,7 @@ public static class Gauss
         PairReal p0, PairReal p1,
         Func<PairReal, Real> func
     ) {
-        var quad = _cache;
+        var quad = Get2DOrder5();
         var hx = p1.X - p0.X;
         var hy = p1.Y - p0.Y;
 
@@ -74,15 +72,18 @@ public static class Gauss
         // с Якобианом
         return (Real)(res * h / 2.0);
     }
-    
-    static Quadrature<PairReal> Get2DOrder5()
-    {
+
+    static readonly Lazy<Quadrature<PairReal>> _2dorder5 = new(() => {
         var dim1 = Get1DOrder5();
         return Make2D(dim1);
+    });
+    static Quadrature<PairReal> Get2DOrder5()
+    {
+        return _2dorder5.Value;
     }
-    
+
     // https://w.wiki/6kqB
-    static Quadrature<Real> Get1DOrder5()
+    static Quadrature<Real> _get1DOrder5()
     {
         Real[] points = [
             -(Real)Math.Sqrt(0.6),
@@ -103,6 +104,11 @@ public static class Gauss
         }
 
         return new Quadrature<Real>(res);
+    }
+    static readonly Lazy<Quadrature<Real>> _1dorder5 = new(_get1DOrder5);
+
+    public static Quadrature<Real> Get1DOrder5() {
+        return _1dorder5.Value;
     }
     
     static Quadrature<PairReal> Make2D(Quadrature<Real> dim1)
