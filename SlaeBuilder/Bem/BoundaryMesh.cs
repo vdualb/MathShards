@@ -86,6 +86,11 @@ public class BoundaryMesh
     public PairReal Normal(int e) => _normals[e];
     public Real Length(int e) => _lengths[e];
 
+    // Массивы геометрии для загрузки на устройство (не копируются)
+    public PairReal[] TauAll() => _tau;
+    public PairReal[] NormalsAll() => _normals;
+    public Real[] Lengths() => _lengths;
+
     // точка элемента e при локальной координате s из [0, Length(e)]
     public PairReal Point(int e, Real s) => Nodes[e] + s * _tau[e];
 

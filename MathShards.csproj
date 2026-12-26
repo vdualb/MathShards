@@ -13,6 +13,12 @@
     <ProjectReference Include="../SparkAlgos/SparkAlgos.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="SlaeBuilder/Bem.cl">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
   <PropertyGroup>
     <!-- Use double precision floating point numbers -->
     <DefineConstants>TRACE;USE_DOUBLE</DefineConstants>
